@@ -16,9 +16,16 @@ FLW_SECRET_KEY = os.environ["FLW_SECRET_KEY"]
 
 
 # Quick-start development settings
-DEBUG = True
+DEBUG = os.environ.get("DEBUG", "False").lower() in {"true", "1", "yes", "on"}
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in os.environ.get("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
+    if host.strip()
+]
+render_hostname = os.environ.get("RENDER_EXTERNAL_HOSTNAME")
+if render_hostname and render_hostname not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append(render_hostname)
 
 # django-debug-toolbar only renders for these client IPs
 INTERNAL_IPS = ["127.0.0.1", "localhost"]
@@ -152,7 +159,11 @@ REST_FRAMEWORK = {
 }
 
 # CORS - origins allowed to make cross-origin requests to this API
+_default_cors_origins = "http://localhost:5173,http://127.0.0.1:5173"
 CORS_ALLOWED_ORIGINS = [
-    "http://localhost:5173",
-    "http://127.0.0.1:5173",
+    origin.strip().rstrip("/")
+    for origin in os.environ.get(
+        "CORS_ALLOWED_ORIGINS", _default_cors_origins
+    ).split(",")
+    if origin.strip()
 ]
